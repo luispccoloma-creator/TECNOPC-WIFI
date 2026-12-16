@@ -1,2 +1,0 @@
-# Sin dependencias: solo biblioteca estándar. Para crear el .exe:
-pyinstaller
