@@ -14,14 +14,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+
+      - name: Preparar Java 17
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
-          java-version: 17
-      - uses: android-actions/setup-android@v3
-      - uses: gradle/actions/setup-gradle@v4
+          java-version: '17'
+
+      - name: Preparar Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Preparar Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
+          gradle-version: '8.7'
 
       - name: Preparar firma
         env:
@@ -29,18 +35,18 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/tecnopc.jks"
-            echo "KEYSTORE_PATH=$RUNNER_TEMP/tecnopc.jks" >> $GITHUB_ENV
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/tecnopc.jks" >> "$GITHUB_ENV"
           fi
 
-      - name: Calcular version
+      - name: Calcular versión
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "VER_NAME=${GITHUB_REF_NAME#v}" >> $GITHUB_ENV
+            echo "VER_NAME=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
           else
-            echo "VER_NAME=0.0.${{ github.run_number }}" >> $GITHUB_ENV
+            echo "VER_NAME=0.0.${{ github.run_number }}" >> "$GITHUB_ENV"
           fi
 
-      - name: Compilar
+      - name: Compilar APK
         working-directory: android
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -48,15 +54,16 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle :app:assembleRelease -PverName=$VER_NAME -PverCode=${{ github.run_number }}
 
-      - name: Renombrar APK
+      - name: Preparar archivo APK
         run: cp android/app/build/outputs/apk/release/app-release.apk TecnoPC-WiFi.apk
 
-      - uses: actions/upload-artifact@v4
+      - name: Guardar APK para descargar
+        uses: actions/upload-artifact@v4
         with:
           name: TecnoPC-WiFi-apk
           path: TecnoPC-WiFi.apk
 
-      - name: Publicar release (solo con etiqueta v*)
+      - name: Publicar versión etiquetada
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
