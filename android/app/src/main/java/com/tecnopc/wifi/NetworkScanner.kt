@@ -13,11 +13,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
-data class Device(val ip: String, val mac: String?) {
-    /** Clave estable para guardar el nombre: la MAC si existe, si no la IP. */
-    val key: String get() = mac ?: "ip:$ip"
-}
-
 data class NetInfo(val localIp: String, val gateway: String?, val prefix: String)
 
 object NetworkScanner {
@@ -31,7 +26,8 @@ object NetworkScanner {
         val gw = lp.routes
             .firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }
             ?.gateway?.hostAddress
-        // Se asume una red /24 (la más común en routers domésticos).
+
+        // Se asume una red /24, que es común en routers domésticos.
         return NetInfo(ip, gw, ip.substringBeforeLast('.') + ".")
     }
 
@@ -49,13 +45,15 @@ object NetworkScanner {
         pool.invokeAll(tasks)
         pool.shutdown()
 
-        // En Android 10+ el sistema suele ocultar esta tabla; en versiones
-        // anteriores nos da la MAC de cada dispositivo.
+        // Android 10+ suele ocultar la tabla ARP; en versiones anteriores
+        // puede mostrar la MAC de cada dispositivo.
         val arp = readArp().filterKeys { it.startsWith(info.prefix) }
         val ips = (alive.keys + arp.keys + info.localIp).toSortedSet(
             compareBy { it.substringAfterLast('.').toInt() }
         )
-        return ips.map { Device(it, arp[it]) }
+        return ips.map { ip ->
+            Device(ip, arp[ip])
+        }
     }
 
     private fun isAlive(ip: String): Boolean {
@@ -63,12 +61,13 @@ object NetworkScanner {
             if (InetAddress.getByName(ip).isReachable(300)) return true
         } catch (_: Exception) {
         }
+
         for (port in intArrayOf(80, 443, 53, 62078, 445, 8080)) {
             try {
                 Socket().use { it.connect(InetSocketAddress(ip, port), 120) }
                 return true
             } catch (e: ConnectException) {
-                // "Connection refused" significa que el equipo existe y respondió.
+                // “Connection refused” significa que el equipo respondió.
                 if (e.message?.contains("refused", ignoreCase = true) == true) return true
             } catch (_: Exception) {
             }
