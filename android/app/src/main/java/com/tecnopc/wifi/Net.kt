@@ -14,15 +14,14 @@ import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
 
-data class Device(val ip: String, val mac: String?, val label: String?) {
+data class Device(val ip: String, val mac: String?, val label: String? = null) {
     val key: String get() = mac ?: ip
 }
 
 data class UpdateInfo(val tag: String, val url: String, val apkUrl: String?)
 
 object Net {
-    // CAMBIA ESTO por tu usuario de GitHub, por ejemplo "juanperez/TECNOPC-WIFI"
-    const val GITHUB_REPO = "TU_USUARIO/TECNOPC-WIFI"
+    const val GITHUB_REPO = "luispccoloma-creator/TECNOPC-WIFI"
 
     private const val BASE = "https://speed.cloudflare.com"
 
@@ -115,7 +114,9 @@ object Net {
             }
         }.awaitAll().filterNotNull()
         val arp = readArp()
-        found.map { ip -> Device(ip, arp[ip], if (ip == me) "Este teléfono" else null) }
+        found.map { ip ->
+            Device(ip, arp[ip], if (ip == me) "Este teléfono" else null)
+        }
     }
 
     fun checkUpdate(): UpdateInfo? = try {
@@ -144,7 +145,9 @@ object Net {
     }
 
     fun isNewer(tag: String, current: String): Boolean {
-        fun parts(v: String) = v.trimStart('v').split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+        fun parts(v: String) =
+            v.trimStart('v').split(".").map { it.filter { c -> c.isDigit() }.toIntOrNull() ?: 0 }
+
         val a = parts(tag)
         val b = parts(current)
         for (i in 0 until maxOf(a.size, b.size)) {
