@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<paths>
-    <cache-path name="updates" path="updates/" />
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <cache-path name="apk_updates" path="." />
+    <cache-path name="updates_dir" path="updates/" />
 </paths>

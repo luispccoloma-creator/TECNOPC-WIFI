@@ -30,9 +30,13 @@ object Net {
         c.connectTimeout = 8000
         c.readTimeout = 8000
         c.setRequestProperty("Accept", "application/vnd.github+json")
+        c.setRequestProperty("User-Agent", "TecnoPC-WiFi-Updater")
         val body = c.inputStream.bufferedReader().use { it.readText() }
         c.disconnect()
         val j = JSONObject(body)
+        val tag = j.optString("tag_name").trim()
+        if (tag.isEmpty()) return null
+
         val apk = j.optJSONArray("assets")?.let { assets ->
             (0 until assets.length())
                 .map { assets.getJSONObject(it) }
@@ -40,14 +44,18 @@ object Net {
                 ?.optString("browser_download_url")
                 ?.takeIf { it.isNotBlank() }
         }
-        UpdateInfo(j.getString("tag_name"), j.getString("html_url"), apk)
+        UpdateInfo(tag, j.optString("html_url"), apk)
     } catch (_: Exception) {
         null
     }
 
     fun isNewer(tag: String, current: String): Boolean {
-        fun parts(v: String) =
-            v.trimStart('v').split(".").map { part -> part.filter(Char::isDigit).toIntOrNull() ?: 0 }
+        fun parts(v: String) = v
+            .removePrefix("v")
+            .removePrefix("V")
+            .substringBefore("-")
+            .split(".")
+            .map { part -> part.filter(Char::isDigit).toIntOrNull() ?: 0 }
 
         val a = parts(tag)
         val b = parts(current)
@@ -68,8 +76,11 @@ object Net {
         c.connectTimeout = 10000
         c.readTimeout = 20000
         c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", "TecnoPC-WiFi-Updater")
+
         val total = c.contentLengthLong
         var done = 0L
+        var lastPct = -1
         val buffer = ByteArray(65536)
 
         c.inputStream.use { input ->
@@ -79,7 +90,13 @@ object Net {
                     if (count < 0) break
                     output.write(buffer, 0, count)
                     done += count
-                    if (total > 0) onProgress((done * 100 / total).toInt())
+                    if (total > 0) {
+                        val pct = (done * 100 / total).toInt().coerceIn(0, 100)
+                        if (pct != lastPct) {
+                            lastPct = pct
+                            onProgress(pct)
+                        }
+                    }
                 }
             }
         }
@@ -87,5 +104,3 @@ object Net {
         return out
     }
 }
-
-
