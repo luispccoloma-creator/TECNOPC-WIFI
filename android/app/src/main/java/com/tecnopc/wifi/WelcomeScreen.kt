@@ -51,7 +51,7 @@ fun providerDisplayName(organization: String?): String {
         "puntonet" in normalized || "celerity" in normalized -> "Puntonet / Celerity"
         "corporacion nacional de telecomunicaciones" in normalized ||
             "corporación nacional de telecomunicaciones" in normalized ||
-            (normalized == "cnt" || normalized.StartsWith("cnt ") || normalized.Contains(" cnt ") || normalized.EndsWith(" cnt")) -> "CNT"
+       (normalized == "cnt" || normalized.startsWith("cnt ") || normalized.contains(" cnt ") || normalized.endsWith(" cnt")) -> "CNT"
         "conecel" in normalized || "claro" in normalized -> "Claro"
         "etapa" in normalized -> "ETAPA EP"
         "telconet" in normalized -> "Telconet"
