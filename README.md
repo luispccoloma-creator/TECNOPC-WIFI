@@ -1,51 +1,47 @@
-# TécnoPC WiFi
+# TécnoPC WiFi — Android
 
-Aplicación de código abierto (licencia MIT) para **medir la velocidad de tu Internet** y **ver, nombrar y marcar los dispositivos conectados a tu red WiFi**. Disponible para Android y Windows.
+Aplicación Android para medir velocidad de Internet, revisar dispositivos conectados y consultar detalles de la red WiFi.
 
-## Funciones
+## Pantalla inicial y proveedor
 
-- ⚡ Test de velocidad: descarga, subida y ping (servidores de Cloudflare).
-- 📡 Escáner de red: lista los dispositivos conectados con IP y MAC (cuando el sistema la permite).
-- 🏷️ Nombres personalizados: "TV sala", "Celular de Juan"… se guardan en tu equipo.
-- ⚠ Detección de dispositivos nuevos: lo que no tiene nombre aparece como "Nuevo / desconocido".
-- 🌙 Tema oscuro suave con texto de alto contraste.
-- 🔐 Mi WiFi: red conectada y, en Windows, las redes guardadas con su clave (solo las de tu propio equipo).
-- ⛔ Bloqueo: marca el dispositivo como bloqueado, copia su MAC y abre tu router para agregarlo al filtro MAC.
+Al abrir la aplicación, se consulta el metadato público de conexión de Cloudflare y se muestra el proveedor detectado, además de la ciudad y el país cuando están disponibles. Se reconocen marcas comunes como Netlife, Xtrim, CNT, Claro, Puntonet/Celerity, ETAPA EP, Telconet y Fibramax. Si la organización reportada no coincide con esos nombres, se muestra el nombre recibido.
 
-## Limitaciones (importante)
+La detección necesita Internet. Si usas VPN, proxy, datos móviles o una salida de Internet compartida, puede aparecer el proveedor de esa conexión de salida en lugar del contratado para tu casa.
 
-- **Una app no puede bloquear dispositivos por sí sola.** El bloqueo real se hace en el router (filtro de direcciones MAC). La app te ayuda a identificar al intruso y te lleva al router. Lo más seguro: cambiar la contraseña del WiFi.
-- **Android 10 o superior** oculta las direcciones MAC a las apps. En ese caso los dispositivos se identifican por IP, que puede cambiar si el router la reasigna.
-- En **Android** las claves de redes guardadas no son accesibles para las apps; la app abre los ajustes del sistema, donde puedes compartirlas con QR.
-- En **Windows** leer algunas claves requiere ejecutar la app como administrador.
-- El escaneo asume una red `/24` (por ejemplo `192.168.1.x`).
-- Usa esta herramienta solo en tu propia red.
+## Actualizar la app desde GitHub
 
-## Compilar
+La app incluye Ajustes → Buscar actualización y Actualizar ahora. Cada envío a la rama main compila una APK y crea una versión de GitHub Release. La app consulta esa versión, descarga el APK y abre el instalador de Android para que confirmes la instalación.
 
-### Automático con GitHub Actions
-Al subir el repositorio, las pestañas **Actions** generan:
-- `TecnoPC-WiFi-apk` → APK de Android (debug, instalable).
-- `TecnoPC-WiFi-exe` → ejecutable de Windows.
+### Configuración inicial obligatoria para actualizaciones
 
-### Android (manual)
-Abre la carpeta `android/` con Android Studio y pulsa **Build → Build APK(s)**.
+Android solo permite actualizar una aplicación instalada si la nueva APK está firmada con la misma clave. No subas la clave privada al repositorio. Antes de generar la primera APK que vayas a instalar, crea una clave de firma y guarda sus datos en GitHub Secrets.
 
-### Windows (manual)
-```
-cd windows
-python tecnopc_wifi.py                      # ejecutar
-pip install pyinstaller
-pyinstaller --onefile --noconsole --name TecnoPC-WiFi tecnopc_wifi.py
-```
+1. En Windows, abre PowerShell y ejecuta:
+   keytool -genkeypair -v -keystore tecnopc-release.jks -alias tecnopc -keyalg RSA -keysize 2048 -validity 10000
+   Anota el alias y las contraseñas, y conserva una copia de tecnopc-release.jks en un lugar seguro. No la subas a GitHub ni la compartas por chat.
+2. Convierte el archivo a Base64 en PowerShell:
+   [Convert]::ToBase64String([IO.File]::ReadAllBytes((Join-Path (Get-Location) 'tecnopc-release.jks')))
+   Ejecuta el comando desde la carpeta donde guardaste la clave; copia el resultado para pegarlo directamente en GitHub.
+3. En GitHub, abre el repositorio y entra en Settings → Secrets and variables → Actions → New repository secret. Crea estos cuatro secretos:
+   - KEYSTORE_BASE64: el resultado Base64.
+   - KEYSTORE_PASSWORD: contraseña del archivo de firma.
+   - KEY_ALIAS: tecnopc (o el alias que elegiste).
+   - KEY_PASSWORD: contraseña de la clave.
+4. Después sube el proyecto a main. La ejecución de Compilar APK y publicar actualización compilará el APK y creará un Release con ese archivo.
+5. En la app instalada, entra a Ajustes → Buscar actualización y luego pulsa Actualizar ahora cuando aparezca una versión nueva. Android pedirá confirmar la instalación.
 
-## Ideas para contribuir
+Si ya instalaste una APK anterior firmada con una clave distinta, desinstálala antes de instalar la primera APK firmada con esta clave estable. A partir de esa instalación, las siguientes versiones podrán actualizarse desde la app.
 
-- Identificar el fabricante con la base de datos OUI.
-- Avisos automáticos cuando se conecte un dispositivo nuevo.
-- Soporte para redes que no son `/24`.
-- Historial de pruebas de velocidad.
+Los cuatro secretos son necesarios para publicar versiones compatibles con la actualización dentro de la app. Si falta alguno, Actions deja un artefacto de prueba, pero no publica un Release actualizable.
 
-## Licencia
+## Subir el proyecto
 
-MIT. Ver [LICENSE](LICENSE).
+Extrae el ZIP y sube todo su contenido a la raíz del repositorio, incluida la carpeta oculta .github.
+
+## Proyecto Android
+
+El proyecto para Android Studio está dentro de la carpeta android/.
+
+Licencia MIT.
+
+

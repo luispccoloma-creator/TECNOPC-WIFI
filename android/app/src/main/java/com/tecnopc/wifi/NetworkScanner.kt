@@ -59,7 +59,7 @@ object NetworkScanner {
     private fun isAlive(ip: String): Boolean {
         try {
             if (InetAddress.getByName(ip).isReachable(300)) return true
-        } catch (_: Exception) {
+        } catch (e: Exception) {
         }
 
         for (port in intArrayOf(80, 443, 53, 62078, 445, 8080)) {
@@ -69,7 +69,7 @@ object NetworkScanner {
             } catch (e: ConnectException) {
                 // “Connection refused” significa que el equipo respondió.
                 if (e.message?.contains("refused", ignoreCase = true) == true) return true
-            } catch (_: Exception) {
+            } catch (e: Exception) {
             }
         }
         return false
@@ -84,7 +84,7 @@ object NetworkScanner {
                     map[p[0]] = p[3].uppercase()
                 }
             }
-        } catch (_: Exception) {
+        } catch (e: Exception) {
         }
         return map
     }

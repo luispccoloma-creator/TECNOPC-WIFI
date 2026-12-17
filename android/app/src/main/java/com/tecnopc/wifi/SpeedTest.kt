@@ -1,9 +1,14 @@
 package com.tecnopc.wifi
 
+import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
+import kotlin.math.abs
+
+/** Datos de tu conexión: proveedor (ISP), IP pública y ubicación. */
+data class NetMeta(val ip: String, val isp: String, val city: String, val country: String, val colo: String)
 
 /** Prueba de velocidad usando los servidores públicos de Cloudflare. */
 object SpeedTest {
@@ -26,10 +31,50 @@ object SpeedTest {
                 c.inputStream.use { it.readBytes() }
                 c.disconnect()
                 best = minOf(best, (System.nanoTime() - t0) / 1_000_000)
-            } catch (_: Exception) {
+            } catch (e: Exception) {
             }
         }
         return if (best == Long.MAX_VALUE) -1 else best
+    }
+
+    /** Ping (mediana, en ms) y fluctuación (jitter, en ms). Devuelve (-1, 0) si no hay Internet. */
+    fun pingJitter(samples: Int = 8): Pair<Long, Long> {
+        val t = ArrayList<Long>()
+        // La primera petición abre la conexión segura; no se cuenta.
+        for (i in 0..samples) {
+            val t0 = System.nanoTime()
+            try {
+                val c = URL("$BASE/__down?bytes=0").openConnection() as HttpURLConnection
+                c.connectTimeout = 4000
+                c.readTimeout = 4000
+                c.inputStream.use { it.readBytes() }
+                if (i > 0) t += (System.nanoTime() - t0) / 1_000_000
+            } catch (e: Exception) {
+            }
+        }
+        if (t.isEmpty()) return -1L to 0L
+        val median = t.sorted()[t.size / 2]
+        val jitter = if (t.size > 1) (1 until t.size).map { abs(t[it] - t[it - 1]) }.average().toLong() else 0L
+        return median to jitter
+    }
+
+    /** Proveedor, IP pública y ciudad según Cloudflare. Devuelve null si falla. */
+    fun meta(): NetMeta? = try {
+        val c = URL("$BASE/meta").openConnection() as HttpURLConnection
+        c.connectTimeout = 5000
+        c.readTimeout = 5000
+        val body = c.inputStream.bufferedReader().use { it.readText() }
+        c.disconnect()
+        val j = JSONObject(body)
+        NetMeta(
+            ip = j.optString("clientIp"),
+            isp = j.optString("asOrganization"),
+            city = j.optString("city"),
+            country = j.optString("country"),
+            colo = j.optString("colo"),
+        )
+    } catch (e: Exception) {
+        null
     }
 
     fun download(seconds: Int = 8, onProgress: (Double) -> Unit): Double {
@@ -52,7 +97,7 @@ object SpeedTest {
                             }
                         }
                         c.disconnect()
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
                         break
                     }
                 }
@@ -84,7 +129,7 @@ object SpeedTest {
                         c.inputStream.use { it.readBytes() }
                         c.disconnect()
                         total.addAndGet(chunk.size.toLong())
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
                         break
                     }
                 }
