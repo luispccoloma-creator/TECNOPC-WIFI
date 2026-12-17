@@ -27,11 +27,10 @@ object NetworkScanner {
             .firstOrNull { it.isDefaultRoute && it.gateway is Inet4Address }
             ?.gateway?.hostAddress
 
-        // Se asume una red /24, que es común en routers domésticos.
         return NetInfo(ip, gw, ip.substringBeforeLast('.') + ".")
     }
 
-    fun scan(info: NetInfo, onProgress: (Int) -> Unit): List<Device> {
+    fun scan(info: NetInfo, onProgress: (Int) -> Unit): List<FoundDevice> {
         val pool = Executors.newFixedThreadPool(48)
         val alive = ConcurrentHashMap<String, Boolean>()
         val done = AtomicInteger(0)
@@ -45,14 +44,19 @@ object NetworkScanner {
         pool.invokeAll(tasks)
         pool.shutdown()
 
-        // Android 10+ suele ocultar la tabla ARP; en versiones anteriores
-        // puede mostrar la MAC de cada dispositivo.
         val arp = readArp().filterKeys { it.startsWith(info.prefix) }
         val ips = (alive.keys + arp.keys + info.localIp).toSortedSet(
             compareBy { it.substringAfterLast('.').toInt() }
         )
         return ips.map { ip ->
-            Device(ip, arp[ip])
+            FoundDevice(
+                ip = ip,
+                mac = arp[ip],
+                host = null,
+                kind = Kind.OTHER,
+                title = "Dispositivo en tu red",
+                detail = null,
+            )
         }
     }
 
@@ -67,7 +71,6 @@ object NetworkScanner {
                 Socket().use { it.connect(InetSocketAddress(ip, port), 120) }
                 return true
             } catch (e: ConnectException) {
-                // “Connection refused” significa que el equipo respondió.
                 if (e.message?.contains("refused", ignoreCase = true) == true) return true
             } catch (e: Exception) {
             }

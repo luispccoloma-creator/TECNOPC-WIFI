@@ -1,148 +1,95 @@
 package com.tecnopc.wifi
 
+import android.content.Context
+import android.net.wifi.WifiManager
 import org.json.JSONObject
 import java.io.File
-import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
-data class UpdateInfo(
-    val tag: String,
-    val tagName: String,
-    val htmlUrl: String,
-    val apkUrl: String?,
-    val body: String = ""
-)
+data class Device(val ip: String, val mac: String?, val label: String? = null) {
+    val key: String get() = mac ?: ip
+}
+
+data class UpdateInfo(val tag: String, val url: String, val apkUrl: String?)
 
 object Net {
     const val GITHUB_REPO = "luispccoloma-creator/TECNOPC-WIFI"
 
+    @Suppress("DEPRECATION")
+    fun localIp(ctx: Context): String? {
+        val wm = ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
+        val ip = wm.dhcpInfo?.ipAddress ?: 0
+        if (ip == 0) return null
+        return "${ip and 0xff}.${(ip shr 8) and 0xff}.${(ip shr 16) and 0xff}.${(ip shr 24) and 0xff}"
+    }
+
     fun checkUpdate(): UpdateInfo? {
         return try {
-            val connection = URL("https://api.github.com/repos/$GITHUB_REPO/releases/latest")
+            val c = URL("https://api.github.com/repos/$GITHUB_REPO/releases/latest")
                 .openConnection() as HttpURLConnection
-            connection.connectTimeout = 8000
-            connection.readTimeout = 8000
-            connection.setRequestProperty("Accept", "application/vnd.github+json")
-            connection.setRequestProperty("User-Agent", "TecnoPC-WiFi-Updater")
-
-            val responseBody = connection.inputStream.bufferedReader().use { it.readText() }
-            connection.disconnect()
-
-            val json = JSONObject(responseBody)
-            val tag = json.optString("tag_name").trim()
+            c.connectTimeout = 8000
+            c.readTimeout = 8000
+            c.setRequestProperty("Accept", "application/vnd.github+json")
+            c.setRequestProperty("User-Agent", "TecnoPC-WiFi-Updater")
+            val body = c.inputStream.bufferedReader().use { it.readText() }
+            c.disconnect()
+            val j = JSONObject(body)
+            val tag = j.optString("tag_name").trim()
             if (tag.isEmpty()) return null
-
-            val apkUrl = json.optJSONArray("assets")?.let { assets ->
+            val apk = j.optJSONArray("assets")?.let { assets ->
                 (0 until assets.length())
                     .map { assets.getJSONObject(it) }
                     .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
                     ?.optString("browser_download_url")
                     ?.takeIf { it.isNotBlank() }
             }
-
-            UpdateInfo(
-                tag = tag,
-                tagName = tag,
-                htmlUrl = json.optString("html_url"),
-                apkUrl = apkUrl,
-                body = json.optString("body")
-            )
+            UpdateInfo(tag, j.optString("html_url"), apk)
         } catch (_: Exception) {
             null
         }
     }
 
-    fun isNewer(remoteTag: String, currentVersion: String): Boolean {
-        fun parseParts(v: String): List<Int> {
-            return v.trim()
-                .removePrefix("v")
-                .removePrefix("V")
-                .split(Regex("[^0-9]+"))
-                .filter { it.isNotEmpty() }
-                .mapNotNull { it.toIntOrNull() }
-        }
+    fun isNewer(tag: String, current: String): Boolean {
+        fun parts(v: String) =
+            v.trimStart('v', 'V').split(".").map { part -> part.filter(Char::isDigit).toIntOrNull() ?: 0 }
 
-        val remote = parseParts(remoteTag)
-        val current = parseParts(currentVersion)
-        if (remote.isEmpty()) return false
-
-        val maxLen = maxOf(remote.size, current.size)
-        for (i in 0 until maxLen) {
-            val r = remote.getOrElse(i) { 0 }
-            val c = current.getOrElse(i) { 0 }
-            if (r > c) return true
-            if (r < c) return false
+        val a = parts(tag)
+        val b = parts(current)
+        for (i in 0 until maxOf(a.size, b.size)) {
+            val x = a.getOrElse(i) { 0 }
+            val y = b.getOrElse(i) { 0 }
+            if (x != y) return x > y
         }
         return false
     }
 
-    fun downloadApk(
-        apkUrl: String,
-        targetFile: File,
-        onProgress: (Int) -> Unit = {}
-    ): File {
-        targetFile.parentFile?.mkdirs()
-        val tempFile = File(targetFile.parentFile, "${targetFile.name}.part")
-        if (tempFile.exists()) tempFile.delete()
+    fun downloadApk(ctx: Context, url: String, onProgress: (Int) -> Unit): File {
+        val dir = File(ctx.cacheDir, "updates").apply { mkdirs() }
+        val out = File(dir, "TecnoPC-WiFi.apk")
+        if (out.exists()) out.delete()
 
-        val connection = URL(apkUrl).openConnection() as HttpURLConnection
-        connection.connectTimeout = 15000
-        connection.readTimeout = 30000
-        connection.instanceFollowRedirects = true
-        connection.setRequestProperty("Accept", "application/octet-stream")
-        connection.setRequestProperty("User-Agent", "TecnoPC-WiFi-Updater")
+        val c = URL(url).openConnection() as HttpURLConnection
+        c.connectTimeout = 10000
+        c.readTimeout = 20000
+        c.instanceFollowRedirects = true
+        c.setRequestProperty("User-Agent", "TecnoPC-WiFi-Updater")
+        val total = c.contentLengthLong
+        var done = 0L
+        val buffer = ByteArray(65536)
 
-        try {
-            connection.connect()
-            if (connection.responseCode !in 200..299) {
-                throw IllegalStateException("Error HTTP ${connection.responseCode} al descargar el APK")
-            }
-
-            val totalBytes = connection.contentLengthLong
-            var downloadedBytes = 0L
-            var lastReportedProgress = -1
-
-            connection.inputStream.use { input ->
-                FileOutputStream(tempFile).use { output ->
-                    val buffer = ByteArray(8192)
-                    while (true) {
-                        val read = input.read(buffer)
-                        if (read == -1) break
-                        output.write(buffer, 0, read)
-                        downloadedBytes += read
-
-                        if (totalBytes > 0) {
-                            val progress = ((downloadedBytes * 100) / totalBytes)
-                                .toInt()
-                                .coerceIn(0, 100)
-                            if (progress != lastReportedProgress) {
-                                lastReportedProgress = progress
-                                onProgress(progress)
-                            }
-                        }
-                    }
-                    output.flush()
+        c.inputStream.use { input ->
+            out.outputStream().use { output ->
+                while (true) {
+                    val count = input.read(buffer)
+                    if (count < 0) break
+                    output.write(buffer, 0, count)
+                    done += count
+                    if (total > 0) onProgress((done * 100 / total).toInt())
                 }
             }
-
-            if (!tempFile.exists() || tempFile.length() <= 0L) {
-                throw IllegalStateException("El archivo APK descargado está vacío")
-            }
-
-            if (targetFile.exists()) targetFile.delete()
-            if (!tempFile.renameTo(targetFile)) {
-                tempFile.copyTo(targetFile, overwrite = true)
-                tempFile.delete()
-            }
-
-            onProgress(100)
-            return targetFile
-        } catch (e: Exception) {
-            if (tempFile.exists()) tempFile.delete()
-            throw e
-        } finally {
-            connection.disconnect()
         }
+        c.disconnect()
+        return out
     }
 }

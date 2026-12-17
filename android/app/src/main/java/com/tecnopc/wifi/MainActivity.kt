@@ -119,14 +119,9 @@ fun SettingsTab() {
     val scope = rememberCoroutineScope()
     var msg by remember { mutableStateOf("") }
     var update by remember { mutableStateOf<UpdateInfo?>(null) }
-    var downloadedApk by remember { mutableStateOf<File?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     fun install(file: File) {
-        if (!file.exists() || file.length() <= 0L) {
-            msg = "El archivo APK no está disponible. Descárgalo de nuevo."
-            return
-        }
         if (Build.VERSION.SDK_INT >= 26 && !ctx.packageManager.canRequestPackageInstalls()) {
             msg = "Activa \"Permitir instalar apps desde esta fuente\" y vuelve a tocar Actualizar"
             ctx.startActivity(
@@ -153,17 +148,16 @@ fun SettingsTab() {
             onClick = {
                 scope.launch {
                     busy = true
-                    downloadedApk = null
                     msg = "Buscando actualizaciones..."
                     val info = withContext(Dispatchers.IO) { Net.checkUpdate() }
                     if (info == null) {
-                        msg = "No se pudo comprobar (revisa Internet o que exista un Release en GitHub)"
+                        msg = "No se pudo comprobar (revisa Internet o el nombre del repositorio)"
                         update = null
                     } else if (Net.isNewer(info.tag, BuildConfig.VERSION_NAME)) {
                         msg = "Hay una versión nueva: ${info.tag}"
                         update = info
                     } else {
-                        msg = "Ya tienes la última versión (${BuildConfig.VERSION_NAME})"
+                        msg = "Ya tienes la última versión"
                         update = null
                     }
                     busy = false
@@ -181,28 +175,18 @@ fun SettingsTab() {
                         scope.launch {
                             busy = true
                             try {
-                                val existing = downloadedApk
-                                val apkFile = if (existing != null && existing.exists() && existing.length() > 0L) {
-                                    existing
-                                } else {
-                                    msg = "Descargando actualización..."
-                                    withContext(Dispatchers.IO) {
-                                        Net.downloadApk(ctx, u.apkUrl) { p ->
-                                            scope.launch(Dispatchers.Main) {
-                                                msg = "Descargando... $p%"
-                                            }
-                                        }
-                                    }.also { downloadedApk = it }
+                                val f = withContext(Dispatchers.IO) {
+                                    Net.downloadApk(ctx, u.apkUrl) { p -> msg = "Descargando... $p%" }
                                 }
                                 msg = "Descarga lista. Android te pedirá confirmar la instalación."
-                                install(apkFile)
-                            } catch (_: Exception) {
+                                install(f)
+                            } catch (e: Exception) {
                                 msg = "No se pudo descargar la actualización"
                             }
                             busy = false
                         }
                     },
-                ) { Text(if (downloadedApk != null) "Instalar ahora" else "Actualizar ahora") }
+                ) { Text("Actualizar ahora") }
             } else {
                 Text("Esa versión no trae APK adjunta.", color = TDanger)
             }
