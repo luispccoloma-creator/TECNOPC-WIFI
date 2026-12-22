@@ -130,7 +130,7 @@ fun WifiTab() {
                         Text("Red conectada", color = TSoft, fontSize = 13.sp)
                         Text(
                             ssid ?: if (granted) "No conectado" else "Nombre oculto",
-                            color = TText, fontSize = 24.sp, fontWeight = FontWeight.Medium,
+                            color = TText, fontSize = 19.sp, fontWeight = FontWeight.Medium,
                         )
                     }
                 }
@@ -214,11 +214,11 @@ fun WifiTab() {
 
                 if (qrMsg.isNotEmpty()) Text(qrMsg, color = TDanger, fontSize = 14.sp)
 
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(onClick = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(modifier = Modifier.fillMaxWidth(), onClick = {
                         ctx.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }) { Text("Abrir ajustes de WiFi") }
-                    Button(onClick = { picker.launch("image/*") }) { Text("Leer clave desde captura") }
+                    Button(modifier = Modifier.fillMaxWidth(), onClick = { picker.launch("image/*") }) { Text("Leer clave desde captura") }
                 }
                 Text(
                     "Si tu teléfono no deja tomar captura en esa pantalla, toma una foto del QR con otro celular " +
