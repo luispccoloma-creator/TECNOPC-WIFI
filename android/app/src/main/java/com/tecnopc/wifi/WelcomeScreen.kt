@@ -1,5 +1,6 @@
 package com.tecnopc.wifi
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,8 +37,6 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 private val WelcomeGold = Color(0xFFC9953D)
-private val WelcomeBlack = Color(0xFF171717)
-private val WelcomeGray = Color(0xFF747474)
 
 fun providerDisplayName(organization: String?): String {
     val raw = organization?.trim().orEmpty()
@@ -47,7 +46,7 @@ fun providerDisplayName(organization: String?): String {
     return when {
         "netlife" in normalized || "megadatos" in normalized -> "Netlife"
         "xtrim" in normalized || "setel" in normalized || "tvcable" in normalized ||
-            "tv cable" in normalized -> "Xtrim"
+            "tv cable" in normalized || "satnet" in normalized -> "Xtrim"
         "puntonet" in normalized || "celerity" in normalized -> "Puntonet / Celerity"
         "corporacion nacional de telecomunicaciones" in normalized ||
             "corporación nacional de telecomunicaciones" in normalized ||
@@ -90,7 +89,7 @@ fun WelcomeScreen(onStart: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(TBg)
             .padding(horizontal = 24.dp, vertical = 22.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.SpaceBetween,
@@ -103,18 +102,19 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Icon(TIcons.Wifi, contentDescription = null, tint = WelcomeGold, modifier = Modifier.size(30.dp))
             Spacer(Modifier.width(10.dp))
             Column(horizontalAlignment = Alignment.Start) {
-                Text("TécnoPC WiFi", color = WelcomeBlack, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Text("PRUEBA DE INTERNET", color = WelcomeGray, fontSize = 11.sp, letterSpacing = 2.sp)
+                Text("TécnoPC WiFi", color = TText, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("PRUEBA DE INTERNET", color = TSoft, fontSize = 11.sp, letterSpacing = 2.sp)
             }
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("PROVEEDOR DETECTADO", color = WelcomeGray, fontSize = 13.sp, letterSpacing = 2.sp)
+            Text("PROVEEDOR DETECTADO", color = TSoft, fontSize = 13.sp, letterSpacing = 2.sp)
             Spacer(Modifier.height(8.dp))
             Text(
                 if (checked) provider else "Detectando…",
                 color = WelcomeGold,
-                fontSize = 30.sp,
+                fontSize = 26.sp,
+                lineHeight = 32.sp,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -122,10 +122,10 @@ fun WelcomeScreen(onStart: () -> Unit) {
             Spacer(Modifier.height(26.dp))
             Button(
                 onClick = onStart,
-                modifier = Modifier.size(260.dp),
+                modifier = Modifier.size(minOf(LocalConfiguration.current.screenWidthDp * 0.62f, LocalConfiguration.current.screenHeightDp * 0.3f).dp),
                 shape = CircleShape,
                 border = BorderStroke(3.dp, WelcomeGold),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = WelcomeGold),
+                colors = ButtonDefaults.buttonColors(containerColor = TBg, contentColor = WelcomeGold),
             ) {
                 Text("COMENZAR", fontSize = 24.sp, fontWeight = FontWeight.Normal, letterSpacing = 1.5.sp)
             }
@@ -136,11 +136,11 @@ fun WelcomeScreen(onStart: () -> Unit) {
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(TIcons.Globe, contentDescription = null, tint = WelcomeGray, modifier = Modifier.size(30.dp))
+            Icon(TIcons.Globe, contentDescription = null, tint = TSoft, modifier = Modifier.size(30.dp))
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(provider, color = WelcomeGold, fontSize = 19.sp, fontWeight = FontWeight.Medium)
-                Text(providerLocation(meta), color = WelcomeGray, fontSize = 14.sp)
+                Text(providerLocation(meta), color = TSoft, fontSize = 14.sp)
             }
         }
     }
