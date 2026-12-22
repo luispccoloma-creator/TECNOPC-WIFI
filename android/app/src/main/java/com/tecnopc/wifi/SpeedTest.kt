@@ -59,20 +59,43 @@ object SpeedTest {
     }
 
     /** Proveedor, IP pública y ciudad según Cloudflare. Devuelve null si falla. */
-    fun meta(): NetMeta? = try {
-        val c = URL("$BASE/meta").openConnection() as HttpURLConnection
+    fun meta(): NetMeta? = cloudflare() ?: ipwho() ?: ipinfo()
+
+    private fun json(url: String): JSONObject {
+        val c = URL(url).openConnection() as HttpURLConnection
         c.connectTimeout = 5000
         c.readTimeout = 5000
-        val body = c.inputStream.bufferedReader().use { it.readText() }
-        c.disconnect()
-        val j = JSONObject(body)
+        c.setRequestProperty("User-Agent", "TecnoPC-WiFi")
+        c.setRequestProperty("Referer", "$BASE/")
+        return JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+    }
+
+    private fun ipwho(): NetMeta? = try {
+        val j = json("https://ipwho.is/")
+        val n = j.getJSONObject("connection")
+        NetMeta(j.optString("ip"), n.optString("isp").ifBlank { n.optString("org") },
+            j.optString("city"), j.optString("country_code"), "").takeIf { it.isp.isNotBlank() }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun ipinfo(): NetMeta? = try {
+        val j = json("https://ipinfo.io/json")
+        NetMeta(j.optString("ip"), j.optString("org").replace(Regex("^AS\\d+ "), ""),
+            j.optString("city"), j.optString("country"), "").takeIf { it.isp.isNotBlank() }
+    } catch (e: Exception) {
+        null
+    }
+
+    private fun cloudflare(): NetMeta? = try {
+        val j = json("$BASE/meta")
         NetMeta(
             ip = j.optString("clientIp"),
             isp = j.optString("asOrganization"),
             city = j.optString("city"),
             country = j.optString("country"),
             colo = j.optString("colo"),
-        )
+        ).takeIf { it.isp.isNotBlank() }
     } catch (e: Exception) {
         null
     }

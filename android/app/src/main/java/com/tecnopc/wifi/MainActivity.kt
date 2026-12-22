@@ -1,5 +1,8 @@
 package com.tecnopc.wifi
 
+import androidx.core.view.WindowCompat
+import androidx.compose.runtime.SideEffect
+import androidx.compose.foundation.isSystemInDarkTheme
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -50,7 +53,14 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            MaterialTheme(colorScheme = AppDark) { App() }
+            isDarkTheme = isSystemInDarkTheme()
+            SideEffect {
+                WindowCompat.getInsetsController(window, window.decorView).apply {
+                    isAppearanceLightStatusBars = !isDarkTheme
+                    isAppearanceLightNavigationBars = !isDarkTheme
+                }
+            }
+            MaterialTheme(colorScheme = appColors()) { App() }
         }
     }
 }
@@ -74,7 +84,7 @@ fun App() {
         containerColor = TBg,
         topBar = {
             Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(TIcons.Wifi, null, tint = TOrange, modifier = Modifier.size(28.dp))

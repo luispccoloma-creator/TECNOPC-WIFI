@@ -1,5 +1,6 @@
 package com.tecnopc.wifi
 
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -69,9 +70,11 @@ private fun fmt(v: Double): String =
 @Composable
 fun Gauge(value: Double, caption: String) {
     val frac by animateFloatAsState(fractionFor(value), tween(350), label = "gauge")
-    Box(Modifier.size(300.dp), contentAlignment = Alignment.Center) {
+    val side = minOf(LocalConfiguration.current.screenWidthDp - 32f, LocalConfiguration.current.screenHeightDp * 0.25f, 300f)
+    val k = side / 300f
+    Box(Modifier.size(side.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 26.dp.toPx()
+            val stroke = (26 * k).dp.toPx()
             val arcSize = Size(size.width - stroke, size.height - stroke)
             val topLeft = Offset(stroke / 2, stroke / 2)
             drawArc(TTrack, 135f, 270f, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
@@ -79,7 +82,7 @@ fun Gauge(value: Double, caption: String) {
                 drawArc(TOrange, 135f, 270f * frac, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
             }
             val ang = Math.toRadians((135f + 270f * frac).toDouble())
-            val len = size.minDimension / 2 - stroke - 14.dp.toPx()
+            val len = size.minDimension / 2 - stroke - (14 * k).dp.toPx()
             val end = Offset(center.x + (len * cos(ang)).toFloat(), center.y + (len * sin(ang)).toFloat())
             drawLine(TText, center, end, strokeWidth = 7.dp.toPx(), cap = StrokeCap.Round)
             drawCircle(TText, 10.dp.toPx(), center)
@@ -91,13 +94,13 @@ fun Gauge(value: Double, caption: String) {
             Text(
                 ticks[i].toString(),
                 color = TSoft,
-                fontSize = 11.sp,
-                modifier = Modifier.offset(x = (108.0 * cos(a)).dp, y = (108.0 * sin(a)).dp),
+                fontSize = 10.sp,
+                modifier = Modifier.offset(x = (108.0 * k * cos(a)).dp, y = (108.0 * k * sin(a)).dp),
             )
         }
-        Column(Modifier.offset(y = 64.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(fmt(value), color = TText, fontSize = 42.sp, fontWeight = FontWeight.Light)
-            Text(caption, color = TSoft, fontSize = 14.sp)
+        Column(Modifier.offset(y = (68 * k).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(fmt(value), color = TText, fontSize = (48 * k).sp, fontWeight = FontWeight.Light)
+            Text(caption, color = TSoft, fontSize = 12.sp)
         }
     }
 }
@@ -110,18 +113,20 @@ private fun RowScope.StatTile(title: String, value: String, unit: String, active
         border = if (active) BorderStroke(2.dp, TOrange) else null,
         modifier = Modifier.weight(1f),
     ) {
-        Column(Modifier.padding(16.dp).fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp).fillMaxWidth()) {
             Text(title, color = TSoft, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(6.dp))
-            Text(value, color = TText, fontSize = 30.sp, fontWeight = FontWeight.Light)
-            Text(unit, color = TSoft, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(value, color = TText, fontSize = 24.sp, fontWeight = FontWeight.Light)
+                Spacer(Modifier.width(4.dp))
+                Text(unit, color = TSoft, fontSize = 12.sp)
+            }
         }
     }
 }
 
 @Composable
 private fun InfoRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, subtitle: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = TOrange, modifier = Modifier.size(30.dp))
         Spacer(Modifier.width(14.dp))
         Column {
@@ -160,16 +165,16 @@ fun SpeedTab() {
     }
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Gauge(gaugeValue, caption)
 
         Button(
             enabled = !running,
             shape = RoundedCornerShape(50),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+            modifier = Modifier.fillMaxWidth().height(46.dp),
             onClick = {
                 scope.launch {
                     ping = null; jitter = null; down = null; up = null; live = 0.0
@@ -217,7 +222,7 @@ fun SpeedTab() {
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Column(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
                 val m = meta
                 InfoRow(
                     TIcons.Wifi,
