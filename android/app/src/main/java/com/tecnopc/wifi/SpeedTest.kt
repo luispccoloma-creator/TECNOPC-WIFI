@@ -94,7 +94,8 @@ object SpeedTest {
             isp = j.optString("asOrganization"),
             city = j.optString("city"),
             country = j.optString("country"),
-            colo = j.optString("colo"),
+            // Cloudflare a veces envía el servidor como texto y a veces como objeto.
+            colo = j.optJSONObject("colo")?.optString("iata") ?: j.optString("colo"),
         ).takeIf { it.isp.isNotBlank() }
     } catch (e: Exception) {
         null

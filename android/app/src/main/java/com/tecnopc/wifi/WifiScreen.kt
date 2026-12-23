@@ -89,6 +89,8 @@ fun WifiTab() {
     var showPass by remember { mutableStateOf(false) }
     var qrMsg by remember { mutableStateOf("") }
     var copied by remember { mutableStateOf(false) }
+    var showSteps by remember { mutableStateOf(false) }
+    var showRouter by remember { mutableStateOf(false) }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
@@ -105,6 +107,15 @@ fun WifiTab() {
                 }
             }
         }
+    }
+
+    val gateway = NetworkScanner.netInfo(ctx)?.gateway
+    if (showRouter && gateway != null) {
+        @Suppress("DEPRECATION")
+        val network = (ctx.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
+            .connectionInfo?.ssid?.trim('"')?.takeIf { it.isNotBlank() && it != "<unknown ssid>" }
+        RouterScreen(gateway, "${network.orEmpty()}@$gateway") { showRouter = false }
+        return
     }
 
     Column(
@@ -158,7 +169,10 @@ fun WifiTab() {
                         color = TSoft, fontSize = 14.sp,
                     )
                 }
-                TextButton(onClick = { refresh++ }) { Text("Actualizar") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(enabled = gateway != null, onClick = { showRouter = true }) { Text("Entrar al router") }
+                    TextButton(onClick = { refresh++ }) { Text("Actualizar") }
+                }
             }
         }
 
@@ -177,11 +191,14 @@ fun WifiTab() {
 
                 val c = creds
                 if (c == null) {
-                    Text(
+                    TextButton(onClick = { showSteps = !showSteps }) {
+                        Text(if (showSteps) "Ocultar los pasos" else "¿Cómo ver la clave?")
+                    }
+                    if (showSteps) Text(
                         "Android no deja que ninguna app lea las claves guardadas. Aquí se hace en 3 pasos:",
                         color = TSoft, fontSize = 14.sp,
                     )
-                    Text(
+                    if (showSteps) Text(
                         "1. Toca «Abrir ajustes de WiFi», entra a tu red y elige «Compartir» (confirma con tu huella o PIN).\n" +
                             "2. Toma una captura de pantalla donde se vea el código QR.\n" +
                             "3. Vuelve aquí y toca «Leer clave desde captura».",
@@ -220,7 +237,7 @@ fun WifiTab() {
                     }) { Text("Abrir ajustes de WiFi") }
                     Button(modifier = Modifier.fillMaxWidth(), onClick = { picker.launch("image/*") }) { Text("Leer clave desde captura") }
                 }
-                Text(
+                if (showSteps) Text(
                     "Si tu teléfono no deja tomar captura en esa pantalla, toma una foto del QR con otro celular " +
                         "y elígela aquí. También puedes leer la clave en el router (suele estar en la etiqueta de abajo).",
                     color = TSoft, fontSize = 12.sp,

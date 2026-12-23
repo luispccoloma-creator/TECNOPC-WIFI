@@ -81,12 +81,6 @@ fun Gauge(value: Double, caption: String) {
             if (frac > 0f) {
                 drawArc(TOrange, 135f, 270f * frac, false, topLeft, arcSize, style = Stroke(stroke, cap = StrokeCap.Butt))
             }
-            val ang = Math.toRadians((135f + 270f * frac).toDouble())
-            val len = size.minDimension / 2 - stroke - (14 * k).dp.toPx()
-            val end = Offset(center.x + (len * cos(ang)).toFloat(), center.y + (len * sin(ang)).toFloat())
-            drawLine(TText, center, end, strokeWidth = 7.dp.toPx(), cap = StrokeCap.Round)
-            drawCircle(TText, 10.dp.toPx(), center)
-            drawCircle(TCard, 4.dp.toPx(), center)
         }
         // Números de la escala, dentro del arco
         for (i in ticks.indices) {
@@ -98,7 +92,7 @@ fun Gauge(value: Double, caption: String) {
                 modifier = Modifier.offset(x = (108.0 * k * cos(a)).dp, y = (108.0 * k * sin(a)).dp),
             )
         }
-        Column(Modifier.offset(y = (68 * k).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(fmt(value), color = TText, fontSize = (48 * k).sp, fontWeight = FontWeight.Light)
             Text(caption, color = TSoft, fontSize = 12.sp)
         }

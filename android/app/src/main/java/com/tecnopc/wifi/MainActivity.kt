@@ -34,6 +34,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -63,7 +66,12 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !isDarkTheme
                 }
             }
-            MaterialTheme(colorScheme = appColors()) { App() }
+            // Todo un poco más pequeño para que entre en la pantalla, aunque el teléfono use letra grande.
+            val d = LocalDensity.current
+            val compact = Density(d.density * 0.88f, minOf(d.fontScale, 1f))
+            CompositionLocalProvider(LocalDensity provides compact) {
+                MaterialTheme(colorScheme = appColors()) { App() }
+            }
         }
     }
 }
