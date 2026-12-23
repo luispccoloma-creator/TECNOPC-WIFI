@@ -1,7 +1,0 @@
-<resources>
-    <style name="Theme.TecnoPC" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#FF111418</item>
-        <item name="android:statusBarColor">#FF111418</item>
-        <item name="android:navigationBarColor">#FF1B2028</item>
-    </style>
-</resources>
