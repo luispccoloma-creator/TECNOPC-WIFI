@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +31,8 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -68,12 +71,31 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun App() {
     var started by remember { mutableStateOf(false) }
+    var tab by remember { mutableIntStateOf(0) }
+
+    // Al abrir la app, avisa si hay una versión nueva en GitHub.
+    var newVersion by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) {
+        val info = withContext(Dispatchers.IO) { Net.checkUpdate() }
+        if (info?.apkUrl != null && Net.isNewer(info.tag, BuildConfig.VERSION_NAME)) newVersion = info.tag
+    }
+    newVersion?.let { v ->
+        AlertDialog(
+            onDismissRequest = { newVersion = null },
+            title = { Text("Nueva versión $v") },
+            text = { Text("En Ajustes toca «Buscar actualización» y luego «Actualizar ahora».") },
+            confirmButton = {
+                TextButton(onClick = { newVersion = null; started = true; tab = 3 }) { Text("Ir a Ajustes") }
+            },
+            dismissButton = { TextButton(onClick = { newVersion = null }) { Text("Después") } },
+        )
+    }
+
     if (!started) {
         WelcomeScreen(onStart = { started = true })
         return
     }
 
-    var tab by remember { mutableIntStateOf(0) }
     val items = listOf(
         Triple("Velocidad", TIcons.Speed, 0),
         Triple("Dispositivos", TIcons.Devices, 1),
